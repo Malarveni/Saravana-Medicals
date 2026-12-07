@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saravana Medicals – Shop Portal</title>
+<style>
+:root{--bg:#f4f8f6;--card:#fff;--tx:#14231d;--mu:#5d7168;--ac:#0f9d78;--ac2:#e7f6f1;--bd:#d8e5df;--bad:#d64545;--warn:#c98a0a;--ok:#0f9d78;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1714;--card:#162420;--tx:#e6f1ec;--mu:#92a89f;--ac:#2ec79f;--ac2:#173a30;--bd:#27403a;--bad:#ff7b7b;--warn:#f0b640;--ok:#2ec79f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1714;--card:#162420;--tx:#e6f1ec;--mu:#92a89f;--ac:#2ec79f;--ac2:#173a30;--bd:#27403a;--bad:#ff7b7b;--warn:#f0b640;--ok:#2ec79f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:14px 16px 4px}h1{font-size:21px;margin:0}h1 span{color:var(--ac)}header small{color:var(--mu)}
+nav{display:flex;gap:6px;padding:8px 12px;overflow-x:auto}
+nav button{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:20px;white-space:nowrap;cursor:pointer;font:inherit}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{padding:6px 12px 40px;max-width:980px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px}.stat b{font-size:24px;display:block}.stat small{color:var(--mu)}
+h2{font-size:16px;margin:0 0 10px}h3{font-size:14px;margin:12px 0 4px}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:8px 10px;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 120px}
+button.b,a.b{background:var(--ac);color:#fff;border:0;border-radius:9px;padding:8px 12px;cursor:pointer;font:inherit;text-decoration:none;display:inline-block;flex:0 0 auto}
+button.g{background:var(--ac2);color:var(--ac);border:0;border-radius:8px;padding:5px 9px;cursor:pointer;font:inherit;flex:0 0 auto}
+button.d{background:transparent;color:var(--bad);border:0;cursor:pointer;font:inherit;flex:0 0 auto}
+.item{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--bd);flex-wrap:wrap}
+.item:first-of-type{border-top:0}.item .t{flex:1 1 180px;min-width:0}small,.mu{color:var(--mu)}
+.tag{font-size:12px;padding:2px 8px;border-radius:12px;font-weight:600}
+.OK,.Delivered,.Gold{background:var(--ac2);color:var(--ok)}.Low,.Expiring,.Silver,.Packed{background:rgba(201,138,10,.16);color:var(--warn)}.Out,.Expired{background:rgba(214,69,69,.16);color:var(--bad)}
+.bar{height:7px;background:var(--bd);border-radius:5px;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:var(--ok)}
+.bar.Low i,.bar.Expiring i{background:var(--warn)}.bar.Out i,.bar.Expired i{background:var(--bad)}
+.sp{display:flex;gap:12px;flex-wrap:wrap}.sp>div{flex:1 1 300px;min-width:0}
+pre{white-space:pre-wrap;margin:0;font:inherit;background:var(--bg);border-radius:9px;padding:8px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:20px;opacity:0;transition:.25s;pointer-events:none}
+#toast.on{opacity:1}textarea{width:100%;min-height:80px}
+</style></head><body>
+<header><h1>💊 Saravana <span>Medicals</span></h1><small>Stock · Regular customers · Billing · Reminders</small></header>
+<nav id="nav"></nav><main id="v"></main><div id="toast"></div>
+<script>
+const K='medidesk_v1',SHOP='Saravana Medicals';
+const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10),daysTo=d=>Math.ceil((new Date(d)-new Date(today()))/864e5);
+let S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!S.meds)S={meds:[],custs:[]};
+S.sups=S.sups||[];S.orders=S.orders||[];S.bills=S.bills||[];
+S.meds.forEach(m=>{if(!m.batches)m.batches=[{no:'-',qty:m.qty,exp:m.exp||''}];if(m.gst==null)m.gst=12;m.added=m.added||today()});
+S.custs.forEach(c=>{c.pts=c.pts||0;c.tags=c.tags||[]});
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+let tab='home',sel=null,q='';
+const tabs=[['home','🏠 Home'],['stock','📦 Stock'],['reg','⭐ Regular medicines'],['cust','👥 Customers'],['bill','🧾 Billing'],['ord','🛵 Deliveries'],['sup','🚚 Suppliers'],['alerts','🔔 Alerts']];
+const TAGS=['Diabetic','BP','Thyroid','Heart','Senior'],STAT=['Received','Packed','Out for delivery','Delivered'];
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)}
+const med=id=>S.meds.find(m=>m.id===id),cu=id=>S.custs.find(c=>c.id===id);
+const expd=b=>b.exp&&daysTo(b.exp)<0;
+const sellable=m=>m.batches.filter(b=>!expd(b)).reduce((s,b)=>s+b.qty,0);
+function sync(m){m.qty=m.batches.reduce((s,b)=>s+b.qty,0);const l=m.batches.filter(b=>b.qty>0&&b.exp).map(b=>b.exp).sort();m.exp=l[0]||''}
+function take(m,n){m.batches.filter(b=>!expd(b)).sort((a,b)=>(a.exp||'9')<(b.exp||'9')?-1:1).forEach(b=>{const t=Math.min(b.qty,n);b.qty-=t;n-=t});sync(m)}
+function st(m){if(m.exp){const d=daysTo(m.exp);if(d<0)return'Expired';if(d<=60&&m.qty>m.min)return'Expiring'}if(m.qty<=0)return'Out';if(m.qty<=m.min)return'Low';return'OK'}
+const usersOf=id=>S.custs.filter(c=>c.meds.some(x=>x.medId===id)),lowRegs=()=>S.meds.filter(m=>m.regular&&m.qty<=m.min);
+const lk=(p,t)=>{p=(p||'').replace(/\D/g,'');if(p.length==10)p='91'+p;return p?'https://wa.me/'+p+'?text='+encodeURIComponent(t):''};
+const wa=(p,t,l,x)=>{const h=lk(p,t);return h?`<a class="b" target="_blank" rel="noopener" href="${h}" ${x||''}>${l||'WhatsApp'}</a>`:'<small>no phone</small>'};
+const tag=m=>`<span class="tag ${st(m)}">${st(m)}</span>`;
+const bar=m=>`<div class="bar ${st(m)}"><i style="width:${Math.min(100,Math.round(m.qty/Math.max(1,m.min*3)*100))}%"></i></div>`;
+const alts=m=>S.meds.filter(x=>x.id!==m.id&&m.salt&&(x.salt||'').toLowerCase()===m.salt.toLowerCase()&&sellable(x)>0);
+const altTxt=m=>['Low','Out','Expired'].includes(st(m))&&alts(m).length?`<br><small>🔁 Alternatives in stock: ${alts(m).map(x=>esc(x.name)).join(', ')}</small>`:'';
+const tier=c=>c.pts>=500?'Gold':c.pts>=200?'Silver':'Member';
+function refills(){const o=[];S.custs.forEach(c=>c.meds.forEach(x=>{const m=med(x.medId);if(!m)return;
+ const l=c.log.filter(l=>l.medId===x.medId).sort((a,b)=>b.date.localeCompare(a.date))[0];if(!l)return;
+ const rem=Math.floor(l.qty/(x.perDay||1))+daysTo(l.date);if(rem<=3)o.push({c,m,rem})}));return o}
+function bdays(){return S.custs.filter(c=>c.dob).map(c=>{const y=+today().slice(0,4),md=c.dob.slice(5);let d=daysTo(y+'-'+md);if(d<0)d=daysTo((y+1)+'-'+md);return{c,d}}).filter(o=>o.d>=0&&o.d<=7)}
+const checkins=()=>S.custs.filter(c=>c.tags.length&&(!c.chk||daysTo(c.chk)<-30));
+function dead(){return S.meds.filter(m=>{if(m.qty<=0)return false;const l=S.bills.filter(b=>b.medId===m.id).map(b=>b.date).sort().pop();return daysTo(l||m.added)<-90})}
+const lowMsg=(c,m)=>'Hello '+c.name+', your regular medicine '+m.name+' is running low at '+SHOP+'. Please visit or call us soon so we can keep your stock reserved.';
+const refMsg=(c,m)=>'Hello '+c.name+', your '+m.name+' may be finishing in a few days. Shall we keep a fresh pack ready for you? – '+SHOP;
+const gstOf=b=>b.total-b.total/(1+b.gst/100);
+const billMsg=b=>SHOP+' – Bill '+b.date+'\n'+b.name+' × '+b.qty+' = ₹'+b.total.toFixed(2)+'\n(incl. GST ₹'+gstOf(b).toFixed(2)+')\nThank you, get well soon!';
+
+const V={
+home(){const low=S.meds.filter(m=>['Low','Out'].includes(st(m))),ex=S.meds.filter(m=>['Expiring','Expired'].includes(st(m))),tb=S.bills.filter(b=>b.date===today()),sum=tb.reduce((s,b)=>s+b.total,0),dd=dead();
+ return`<div class="grid"><div class="stat"><b>₹${sum.toFixed(0)}</b><small>Sales today (${tb.length} bills)</small></div><div class="stat"><b>${S.meds.length}</b><small>Medicines</small></div><div class="stat"><b>${low.length}</b><small>Low / out</small></div><div class="stat"><b>${ex.length}</b><small>Expiring ≤ 60 days</small></div><div class="stat"><b>${S.custs.length}</b><small>Regular customers</small></div></div>
+ ${S.meds.length?'':'<div class="card"><h2>Welcome 👋</h2><p class="mu">Add medicines in Stock, or load demo data to see how everything connects.</p><button class="b" data-a="demo">Load demo data</button></div>'}
+ <div class="card"><h2>Today’s to-do</h2>${[...low,...ex].map(m=>`<div class="item"><div class="t"><b>${esc(m.name)}</b> ${tag(m)}<br><small>${m.qty} left · reorder at ${m.min} · expiry ${esc(m.exp||'—')}</small>${altTxt(m)}</div></div>`).join('')||'<p class="mu">All clear — nothing needs attention.</p>'}</div>
+ <div class="card"><h2>💤 Dead stock (no sale in 90 days)</h2>${dd.map(m=>`<div class="item"><div class="t"><b>${esc(m.name)}</b><br><small>${m.qty} units · ₹${(m.qty*m.price).toFixed(0)} tied up — avoid reordering, offer a discount</small></div></div>`).join('')||'<p class="mu">Nothing stuck on the shelf.</p>'}</div>
+ <div class="card"><h2>Backup / restore</h2><p class="mu" style="margin-top:0">Data is saved in this browser. Copy the backup somewhere safe, or paste one to restore.</p><textarea id="bk"></textarea><div class="row" style="margin-top:8px"><button class="g" data-a="export">Create backup</button><button class="g" data-a="import">Restore from text</button></div></div>`},
+stock(){const l=S.meds.filter(m=>(m.name+m.cat+(m.salt||'')).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name));
+ return`<div class="card"><h2>Add medicine or new batch</h2><p class="mu" style="margin:0 0 8px">Typing an existing name adds a new batch to it.</p><form data-f="addmed"><div class="row"><input name="name" placeholder="Medicine name" required><input name="salt" placeholder="Salt / generic"><input name="cat" placeholder="Category"><input name="batch" placeholder="Batch no."><input name="qty" type="number" min="0" placeholder="Quantity" required><input name="min" type="number" min="0" placeholder="Reorder level"><input name="exp" type="date" title="Expiry"><input name="price" type="number" min="0" step="0.01" placeholder="MRP ₹"><input name="gst" type="number" min="0" placeholder="GST %" value="12"><select name="sup"><option value="">Supplier…</option>${S.sups.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div><div class="row" style="margin-top:8px"><label><input type="checkbox" name="regular"> ⭐ Regular medicine</label><button class="b">Add</button></div></form></div>
+ <div class="card"><input id="q" placeholder="🔍 Search name, salt, category…" value="${esc(q)}" style="width:100%;margin-bottom:6px">${l.map(m=>`<div class="item"><div class="t"><b>${esc(m.name)}</b> ${tag(m)} ${m.regular?'⭐':''}<br><small>${esc(m.cat||'—')} · ${esc(m.salt||'')} · ₹${m.price||0} · GST ${m.gst}%</small><br><small><b>${m.qty}</b> in stock (reorder at ${m.min})</small><br><small>Batches (oldest sold first): ${m.batches.filter(b=>b.qty>0).map(b=>esc(b.no)+'×'+b.qty+' exp '+esc(b.exp||'—')).join(' · ')||'none'}</small>${altTxt(m)}${bar(m)}</div><div class="row" style="flex:0 0 auto"><button class="g" data-a="qty" data-id="${m.id}" data-n="-1">−1</button><button class="g" data-a="qty" data-id="${m.id}" data-n="10">+10</button><button class="g" data-a="star" data-id="${m.id}">${m.regular?'★ Regular':'☆ Make regular'}</button><button class="d" data-a="delmed" data-id="${m.id}">${m.__c?'Sure?':'✕'}</button></div></div>`).join('')||'<p class="mu">No medicines yet.</p>'}</div>`},
+reg(){return`<div class="card"><h2>⭐ Regular medicines</h2><p class="mu" style="margin-top:0">Fast-moving medicines your regular customers depend on. Use the star in Stock to add or remove.</p>${S.meds.filter(m=>m.regular).map(m=>{const u=usersOf(m.id);return`<div class="item"><div class="t"><b>${esc(m.name)}</b> ${tag(m)}<br><small>${m.qty} in stock · ${u.length} regular customer${u.length==1?'':'s'}${u.length?': '+u.map(c=>esc(c.name)).join(', '):''}</small>${bar(m)}</div></div>`}).join('')||'<p class="mu">No regular medicines marked yet.</p>'}</div>`},
+cust(){const c=cu(sel),list=S.custs.filter(x=>(x.name+x.phone).toLowerCase().includes(q.toLowerCase()));
+ const left=`<div><div class="card"><h2>Add regular customer</h2><form data-f="addcust"><div class="row"><input name="name" placeholder="Name" required><input name="phone" placeholder="Phone (WhatsApp)" required><input name="dob" type="date" title="Birthday"></div><div class="row" style="margin:8px 0">${TAGS.map(t=>`<label style="flex:0 0 auto"><input type="checkbox" name="tag" value="${t}"> ${t}</label>`).join('')}</div><div class="row"><input name="note" placeholder="Notes (allergies, doctor…)"><button class="b">Add</button></div></form></div>
+ <div class="card"><input id="q" placeholder="🔍 Search customers…" value="${esc(q)}" style="width:100%;margin-bottom:6px">${list.map(x=>`<div class="item"><div class="t"><b>${esc(x.name)}</b> <span class="tag ${tier(x)}">${tier(x)}</span><br><small>${esc(x.phone)}${x.tags.length?' · '+x.tags.join(', '):''}</small></div><button class="g" data-a="sel" data-id="${x.id}">Open</button></div>`).join('')||'<p class="mu">No customers yet.</p>'}</div></div>`;
+ if(!c)return`<div class="sp">${left}<div class="card mu">Select a customer to see regular medicines, points and purchase log.</div></div>`;
+ const mine=c.meds.map(x=>({x,m:med(x.medId)})).filter(o=>o.m);
+ return`<div class="sp">${left}<div><div class="card"><h2>${esc(c.name)} <button class="d" data-a="delcust" data-id="${c.id}">${c.__c?'Sure?':'Remove'}</button></h2><small>${esc(c.phone)} · ${esc(c.note||'')}${c.dob?' · 🎂 '+esc(c.dob):''}</small><br><span class="tag ${tier(c)}">${tier(c)}</span> <small>${c.pts} loyalty points (1 per ₹100)</small>
+ <h3>Regular medicines</h3>${mine.map(({x,m})=>`<div class="item"><div class="t"><b>${esc(m.name)}</b> ${tag(m)}<br><small>${x.perDay}/day · ${m.qty} in shop</small></div><button class="d" data-a="unlink" data-id="${m.id}">✕</button></div>`).join('')||'<p class="mu">None linked yet.</p>'}
+ <form data-f="link" style="margin-top:8px"><div class="row"><select name="m">${S.meds.filter(m=>m.regular).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select><input name="d" type="number" min="0.25" step="0.25" value="1" title="Units per day"><button class="g">Link</button></div></form></div>
+ <div class="card"><h2>Purchase log</h2>${c.log.slice().reverse().map(l=>{const m=med(l.medId);return`<div class="item"><div class="t"><b>${esc(m?m.name:'(removed)')}</b> × ${l.qty}<br><small>${esc(l.date)}</small></div></div>`}).join('')||'<p class="mu">No purchases yet — record sales in Billing.</p>'}</div></div></div>`},
+bill(){const bs=S.bills.slice().reverse().slice(0,15);
+ return`<div class="card"><h2>New sale / bill</h2><form data-f="sell"><div class="row"><select name="c"><option value="">Walk-in customer</option>${S.custs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><select name="m">${S.meds.map(m=>`<option value="${m.id}">${esc(m.name)} (${sellable(m)})</option>`).join('')}</select><input name="n" type="number" min="1" value="1"><button class="b">Bill</button></div></form><p class="mu" style="margin-bottom:0">Stock is deducted from the oldest non-expired batch. Regular customers earn loyalty points.</p></div>
+ <div class="card"><h2>Recent bills</h2>${bs.map(b=>{const c=cu(b.cid);return`<div class="item"><div class="t"><b>${esc(b.name)}</b> × ${b.qty} · ₹${b.total.toFixed(2)}<br><small>${esc(b.date)} · ${c?esc(c.name):'Walk-in'} · GST ₹${gstOf(b).toFixed(2)}</small></div>${c?wa(c.phone,billMsg(b),'Send bill'):''}</div>`}).join('')||'<p class="mu">No bills yet.</p>'}</div>`},
+ord(){return`<div class="card"><h2>New home delivery</h2><form data-f="addord"><div class="row"><select name="c">${S.custs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><input name="items" placeholder="Medicines / quantity" required><input name="addr" placeholder="Address / landmark"><button class="b">Add</button></div></form></div>
+ <div class="card"><h2>Orders</h2>${S.orders.slice().reverse().map(o=>{const c=cu(o.cid),i=STAT.indexOf(o.st);return`<div class="item"><div class="t"><b>${c?esc(c.name):'—'}</b> <span class="tag ${o.st==='Delivered'?'Delivered':'Packed'}">${o.st}</span><br><small>${esc(o.items)} · ${esc(o.addr||'')} · ${esc(o.date)}</small></div><div class="row" style="flex:0 0 auto">${i<3?`<button class="g" data-a="adv" data-id="${o.id}">→ ${STAT[i+1]}</button>`:''}${c?wa(c.phone,'Hello '+c.name+', your order ('+o.items+') from '+SHOP+' is now: '+o.st+'.','Update'):''}</div></div>`}).join('')||'<p class="mu">No deliveries yet.</p>'}</div>`},
+sup(){return`<div class="card"><h2>Add supplier</h2><form data-f="addsup"><div class="row"><input name="name" placeholder="Supplier / distributor" required><input name="phone" placeholder="Phone (WhatsApp)"><button class="b">Add</button></div></form></div><div class="card"><h2>Suppliers</h2>${S.sups.map(s=>`<div class="item"><div class="t"><b>${esc(s.name)}</b><br><small>${esc(s.phone||'')} · ${S.meds.filter(m=>m.sup===s.id).length} medicines</small></div></div>`).join('')||'<p class="mu">No suppliers yet. Pick one when adding a medicine, and your reorder list is grouped by supplier.</p>'}</div>`},
+alerts(){const L=lowRegs(),R=refills(),B=bdays(),C=checkins(),O=S.meds.filter(m=>['Low','Out'].includes(st(m))),A=S.meds.filter(m=>sellable(m)>0);
+ const g={};O.forEach(m=>{(g[m.sup||'']=g[m.sup||'']||[]).push(m)});
+ const avail='Available today at '+SHOP+':\n'+A.map(m=>'• '+m.name).join('\n');
+ return`<div class="card"><h2>🔔 Regular medicine running out</h2>${L.map(m=>{const u=usersOf(m.id);return`<div class="item" style="display:block"><b>${esc(m.name)}</b> ${tag(m)} <small>${m.qty} left</small>${altTxt(m)}${u.map(c=>`<div class="item"><div class="t">${esc(c.name)}<br><small>${esc(c.phone)}</small></div>${wa(c.phone,lowMsg(c,m))}</div>`).join('')||'<br><small>No customers linked.</small>'}</div>`}).join('')||'<p class="mu">No regular medicine is running low.</p>'}</div>
+ <div class="card"><h2>🔁 Refill reminders</h2>${R.map(({c,m,rem})=>`<div class="item"><div class="t"><b>${esc(c.name)}</b> · ${esc(m.name)}<br><small>${rem<0?'ran out '+(-rem)+' day(s) ago':rem+' day(s) left'}</small></div>${wa(c.phone,refMsg(c,m))}</div>`).join('')||'<p class="mu">No refills due.</p>'}</div>
+ <div class="card"><h2>🩺 Monthly health check-ins</h2>${C.map(c=>`<div class="item"><div class="t"><b>${esc(c.name)}</b><br><small>${c.tags.join(', ')} · last ${esc(c.chk||'never')}</small></div>${wa(c.phone,'Hello '+c.name+', this is '+SHOP+'. Hope you are keeping well! Please remember your monthly check-up and take your medicines regularly. We are here if you need anything.','Send','data-a="chk" data-id="'+c.id+'"')}</div>`).join('')||'<p class="mu">No one due. Tag customers (Diabetic, BP…) to enable.</p>'}</div>
+ <div class="card"><h2>🎂 Birthdays this week</h2>${B.map(({c,d})=>`<div class="item"><div class="t"><b>${esc(c.name)}</b><br><small>${d?'in '+d+' day(s)':'today!'}</small></div>${wa(c.phone,'Happy Birthday '+c.name+'! 🎉 Wishing you good health from all of us at '+SHOP+'.','Wish')}</div>`).join('')||'<p class="mu">No birthdays coming up.</p>'}</div>
+ <div class="card"><h2>🧾 Reorder list by supplier</h2>${Object.keys(g).map(k=>{const s=S.sups.find(s=>s.id===k),t='Order request from '+SHOP+':\n'+g[k].map(m=>'• '+m.name+' – '+Math.max(m.min*2-m.qty,1)).join('\n');return`<div class="item" style="display:block"><b>${esc(s?s.name:'No supplier set')}</b><pre>${esc(t)}</pre>${s?wa(s.phone,t,'Send to supplier'):''}</div>`}).join('')||'<p class="mu">Nothing to reorder.</p>'}</div>
+ <div class="card"><h2>📣 Share today’s availability</h2><pre>${esc(avail)}</pre><p><a class="b" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(avail)}">Share on WhatsApp</a></p></div>`}};
+
+function render(){const n=lowRegs().length+refills().length+bdays().length+checkins().length;$('#nav').innerHTML=tabs.map(t=>`<button class="${t[0]===tab?'on':''}" data-t="${t[0]}">${t[1]}${t[0]==='alerts'&&n?' ('+n+')':''}</button>`).join('');$('#v').innerHTML=V[tab]()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;q='';render();return}
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,m=med(id),c=cu(sel);
+ if(a==='qty'){const n=+b.dataset.n;if(n>0)m.batches[m.batches.length-1].qty+=n;else take(m,-n);sync(m)}
+ else if(a==='star')m.regular=!m.regular;
+ else if(a==='delmed'){if(!m.__c){m.__c=1;render();return}S.meds=S.meds.filter(x=>x.id!==id);S.custs.forEach(c=>c.meds=c.meds.filter(x=>x.medId!==id))}
+ else if(a==='sel'){sel=id;q=''}
+ else if(a==='delcust'){if(!c.__c){c.__c=1;render();return}S.custs=S.custs.filter(x=>x.id!==sel);sel=null}
+ else if(a==='unlink')c.meds=c.meds.filter(x=>x.medId!==id);
+ else if(a==='adv'){const o=S.orders.find(o=>o.id===id);o.st=STAT[STAT.indexOf(o.st)+1]}
+ else if(a==='chk'){cu(id).chk=today()}
+ else if(a==='demo')demo();
+ else if(a==='export'){$('#bk').value=JSON.stringify(S);$('#bk').select();return}
+ else if(a==='import'){try{const d=JSON.parse($('#bk').value);if(!d.meds||!d.custs)throw 0;S=d;location.reload();return}catch(x){toast('That backup text is not valid');return}}
+ S.meds.forEach(x=>delete x.__c);S.custs.forEach(x=>delete x.__c);save();render()});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,fd=new FormData(f),d=Object.fromEntries(fd),k=f.dataset.f;
+ if(k==='addmed'){const ex=S.meds.find(m=>m.name.toLowerCase()===d.name.trim().toLowerCase()),b={no:d.batch||'-',qty:+d.qty,exp:d.exp};
+  if(ex){ex.batches.push(b);if(d.price)ex.price=+d.price;if(d.sup)ex.sup=d.sup;sync(ex);toast('Batch added')}
+  else{const m={id:uid(),name:d.name.trim(),salt:d.salt.trim(),cat:d.cat.trim(),min:+d.min||0,price:+d.price||0,gst:+d.gst||0,sup:d.sup,regular:!!d.regular,added:today(),batches:[b]};sync(m);S.meds.push(m);toast('Medicine added')}}
+ else if(k==='addcust'){const c={id:uid(),name:d.name.trim(),phone:d.phone.trim(),dob:d.dob,note:d.note.trim(),tags:fd.getAll('tag'),pts:0,meds:[],log:[]};S.custs.push(c);sel=c.id;toast('Customer added')}
+ else if(k==='link'){const c=cu(sel);if(!d.m)return;c.meds=c.meds.filter(x=>x.medId!==d.m);c.meds.push({medId:d.m,perDay:+d.d||1});toast('Linked')}
+ else if(k==='sell'){const m=med(d.m),n=+d.n,c=cu(d.c);if(!m)return;if(n>sellable(m)){toast('Only '+sellable(m)+' sellable');return}
+  take(m,n);const b={id:uid(),date:today(),cid:d.c,medId:m.id,name:m.name,qty:n,gst:m.gst,total:n*m.price};S.bills.push(b);
+  if(c){c.log.push({date:b.date,medId:m.id,qty:n});c.pts+=Math.floor(b.total/100)}toast('Billed ₹'+b.total.toFixed(2)+(m.qty<=m.min?' — stock is low':''))}
+ else if(k==='addord'){S.orders.push({id:uid(),cid:d.c,items:d.items,addr:d.addr,date:today(),st:'Received'});toast('Order added')}
+ else if(k==='addsup'){S.sups.push({id:uid(),name:d.name.trim(),phone:d.phone.trim()});toast('Supplier added')}
+ save();render()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render();const i=$('#q');i.focus();i.setSelectionRange(q.length,q.length)}});
+function demo(){const x=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+ const sp={id:uid(),name:'Sri Murugan Distributors',phone:'9000000001'};S.sups.push(sp);
+ const mk=(name,salt,cat,qty,min,e,price,reg)=>{const m={id:uid(),name,salt,cat,min,price,gst:12,sup:sp.id,regular:reg,added:x(-120),batches:[{no:'B1',qty,exp:x(e)}]};sync(m);S.meds.push(m);return m};
+ const a=mk('Metformin 500mg','Metformin','Diabetes',12,20,300,35,true),b=mk('Amlodipine 5mg','Amlodipine','BP',80,25,40,28,true);mk('Glycomet 500mg','Metformin','Diabetes',60,20,400,38,false);mk('Paracetamol 650mg','Paracetamol','Fever',150,40,400,22,false);
+ S.custs.push({id:uid(),name:'Lakshmi R',phone:'9876543210',dob:x(3).replace(/^\d{4}/,'1960'),note:'Senior citizen',tags:['Diabetic','BP'],pts:0,meds:[{medId:a.id,perDay:2},{medId:b.id,perDay:1}],log:[{date:x(-26),medId:a.id,qty:56}]},{id:uid(),name:'Karthik S',phone:'9123456780',note:'',tags:[],pts:0,meds:[{medId:b.id,perDay:1}],log:[]})}
+render();
+</script></body></html>
